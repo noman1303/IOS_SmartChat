@@ -17,29 +17,21 @@ struct ScheduledMessagesView: View {
             ForEach(messages) { msg in
                 VStack(alignment: .leading, spacing: 6) {
 
-                    Text(msg.text)
+                    Text(msg.text ?? "")
                         .font(.headline)
 
-                    if let date = msg.scheduledAt {
-                        Text("Scheduled at \(date.formatted(date: .abbreviated, time: .shortened))")
-                            .font(.caption)
-                            .foregroundColor(.gray)
-                    }
-
-                    if let repeatType = msg.repeatType {
-                        Text("Repeats: \(repeatType.capitalized)")
-                            .font(.caption2)
-                            .foregroundColor(.orange)
-                    }
+                    Text(
+                        "Scheduled at \(msg.timestamp.formatted(date: .abbreviated, time: .shortened))"
+                    )
+                    .font(.caption)
+                    .foregroundColor(.gray)
                 }
                 .padding(.vertical, 6)
             }
-            .onDelete(perform: delete)   // ✅ FIXED
+            .onDelete(perform: delete)
         }
         .navigationTitle("Scheduled Messages")
-        .onAppear {
-            fetchScheduledMessages()
-        }
+        .onAppear(perform: fetchScheduledMessages)
     }
 
     // MARK: - Fetch
@@ -52,21 +44,22 @@ struct ScheduledMessagesView: View {
             .addSnapshotListener { snapshot, error in
 
                 if let error = error {
-                    print("❌ Fetch scheduled error:", error.localizedDescription)
+                    print("❌ Scheduled fetch:", error.localizedDescription)
                     return
                 }
 
                 self.messages = snapshot?.documents.compactMap { doc in
-                    let d = doc.data()
+                    let data = doc.data()
+
+                    // Safety check (optional)
+                    let senderId = data["senderId"] as? String ?? ""
+                    if senderId != uid {
+                        return nil
+                    }
 
                     return MessageModel(
                         id: doc.documentID,
-                        senderId: d["senderId"] as? String ?? "",
-                        text: d["text"] as? String ?? "",
-                        timestamp: Date(),
-                        scheduledAt: (d["scheduledAt"] as? Timestamp)?.dateValue(),
-                        status: d["status"] as? String ?? "scheduled",
-                        repeatType: d["repeatType"] as? String
+                        data: data
                     )
                 } ?? []
             }
@@ -75,13 +68,13 @@ struct ScheduledMessagesView: View {
     // MARK: - Delete
     private func delete(at offsets: IndexSet) {
         offsets.forEach { index in
-            let message = messages[index]
+            let msg = messages[index]
 
             db.collectionGroup("messages")
-                .whereField("text", isEqualTo: message.text)
-                .whereField("status", isEqualTo: "scheduled")
-                .getDocuments { snapshot, _ in
-                    snapshot?.documents.first?.reference.delete()
+                .whereField("senderId", isEqualTo: msg.senderId)
+                .whereField("timestamp", isEqualTo: Timestamp(date: msg.timestamp))
+                .getDocuments { snap, _ in
+                    snap?.documents.first?.reference.delete()
                 }
         }
     }

@@ -3,42 +3,62 @@ import SwiftUI
 struct LoginView: View {
 
     @EnvironmentObject var authVM: AuthViewModel
-    @State private var isRegister = false
+
+    // UI state belongs to the VIEW
+    @State private var name: String = ""
+    @State private var email: String = ""
+    @State private var password: String = ""
+
+    @State private var isRegistering = false
 
     var body: some View {
         VStack(spacing: 16) {
 
-            Text("SmartChat")
+            Text(isRegistering ? "Register" : "Login")
                 .font(.largeTitle)
                 .bold()
 
-            if isRegister {
-                TextField("Name", text: $authVM.name)
+            if isRegistering {
+                TextField("Name", text: $name)
                     .textFieldStyle(.roundedBorder)
             }
 
-            TextField("Email", text: $authVM.email)
+            TextField("Email", text: $email)
+                .textFieldStyle(.roundedBorder)
                 .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
+                .autocapitalization(.none)
+
+            SecureField("Password", text: $password)
                 .textFieldStyle(.roundedBorder)
 
-            SecureField("Password", text: $authVM.password)
-                .textFieldStyle(.roundedBorder)
-
-            if !authVM.errorMessage.isEmpty {
-                Text(authVM.errorMessage)
+            if let error = authVM.errorMessage {
+                Text(error)
                     .foregroundColor(.red)
+                    .font(.caption)
             }
 
-            Button(isRegister ? "Register" : "Login") {
-                isRegister ? authVM.register() : authVM.login()
+            Button(isRegistering ? "Register" : "Login") {
+                if isRegistering {
+                    authVM.register(
+                        name: name,
+                        email: email,
+                        password: password
+                    )
+                } else {
+                    authVM.login(
+                        email: email,
+                        password: password
+                    )
+                }
             }
             .buttonStyle(.borderedProminent)
 
-            Button(isRegister ? "Already have account? Login" : "New user? Register") {
-                isRegister.toggle()
+            Button(isRegistering
+                   ? "Already have an account? Login"
+                   : "Don't have an account? Register") {
+                isRegistering.toggle()
             }
-            .font(.footnote)
+            .font(.caption)
         }
         .padding()
     }

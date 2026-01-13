@@ -1,29 +1,36 @@
+import Foundation
 import Firebase
 import FirebaseAuth
 
-class ChatViewModel: ObservableObject {
+final class ChatViewModel: ObservableObject {
 
     @Published var messages: [MessageModel] = []
+    @Published var isTyping: Bool = false
 
-    let otherUserName: String
     private let chatId: String
     private let db = Firestore.firestore()
 
-    init(chatId: String, otherUserName: String) {
+    init(chatId: String) {
         self.chatId = chatId
-        self.otherUserName = otherUserName
-        listen()
-        MessageScheduler.shared.start(chatId: chatId)
+        listenMessages()
+        listenTyping()
     }
 
-    deinit {
-        MessageScheduler.shared.stop()
-    }
-
-    func send(_ text: String) {
+ 
+    
+    func sendText(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        send(text: trimmed, type: "text", url: nil)
+    }
 
+    func sendMedia(type: String, url: String) {
+        send(text: nil, type: type, url: url)
+    }
+
+    
+    // MARK: - CORE SEND (ORDER IS FIXED)
+    private func send(text: String?, type: String, url: String?) {
         guard let uid = Auth.auth().currentUser?.uid else { return }
 
         db.collection("chats")
@@ -31,56 +38,71 @@ class ChatViewModel: ObservableObject {
             .collection("messages")
             .addDocument(data: [
                 "senderId": uid,
-                "text": trimmed,
+                "type": type,
+                "text": text as Any,
+                "mediaURL": url as Any,
                 "timestamp": Timestamp(),
                 "status": "sent"
             ])
     }
-
-    func schedule(_ text: String, at date: Date) {
-        guard let uid = Auth.auth().currentUser?.uid else { return }
+    func editMessage(messageId: String, newText: String) {
+        guard !newText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
 
         db.collection("chats")
             .document(chatId)
             .collection("messages")
-            .addDocument(data: [
-                "senderId": uid,
-                "text": text,
-                "timestamp": Timestamp(date: date),
-                "scheduledAt": Timestamp(date: date),
-                "status": "scheduled"
+            .document(messageId)
+            .updateData([
+                "text": newText,
+                "isEdited": true,
+                "editedAt": Timestamp()
             ])
     }
-    private func listen() {
+    // MARK: - Listen Messages
+    private func listenMessages() {
         guard let currentUID = Auth.auth().currentUser?.uid else { return }
 
         db.collection("chats")
             .document(chatId)
             .collection("messages")
             .order(by: "timestamp")
-            .addSnapshotListener { snapshot, _ in
+            .addSnapshotListener { snapshot, error in
+
+                if let error = error {
+                    print("❌ Message listener:", error.localizedDescription)
+                    return
+                }
 
                 self.messages = snapshot?.documents.compactMap { doc in
-                    let d = doc.data()
+                    let data = doc.data()
 
-                    let senderId = d["senderId"] as? String ?? ""
-                    let status = d["status"] as? String ?? "sent"
+                    let senderId = data["senderId"] as? String ?? ""
+                    let status = data["status"] as? String ?? "sent"
 
                     // ✅ Hide scheduled messages from receiver
                     if status == "scheduled" && senderId != currentUID {
                         return nil
                     }
 
+                    // ✅ CORRECT initializer
                     return MessageModel(
                         id: doc.documentID,
-                        senderId: senderId,
-                        text: d["text"] as? String ?? "",
-                        timestamp: (d["timestamp"] as? Timestamp)?.dateValue() ?? Date(),
-                        scheduledAt: (d["scheduledAt"] as? Timestamp)?.dateValue(),
-                        status: status,
-                        repeatType: d["repeatType"] as? String
+                        data: data
                     )
                 } ?? []
             }
+    }
+
+    // MARK: - Typing
+    func setTyping(_ typing: Bool) {
+        TypingIndicatorManager.shared.setTyping(chatId: chatId, isTyping: typing)
+    }
+
+    private func listenTyping() {
+        TypingIndicatorManager.shared.listen(chatId: chatId) { typing in
+            DispatchQueue.main.async {
+                self.isTyping = typing
+            }
+        }
     }
 }

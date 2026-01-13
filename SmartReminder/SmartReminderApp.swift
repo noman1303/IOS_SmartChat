@@ -6,18 +6,28 @@
 //
 import SwiftUI
 import Firebase
+
 @main
 struct SmartReminderApp: App {
 
+    @StateObject private var authVM = AuthViewModel()
+    @Environment(\.scenePhase) private var scenePhase
+
     init() {
-        print("🚀 App Launched")
         FirebaseApp.configure()
-        print("✅ Firebase Configured")
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environmentObject(authVM)   // ✅ REQUIRED
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                PresenceManager.shared.setOnline(true)
+            } else {
+                PresenceManager.shared.setOnline(false)
+            }
         }
     }
 }

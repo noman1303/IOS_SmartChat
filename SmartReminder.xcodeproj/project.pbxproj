@@ -8,8 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		FE07B8C12F14FC90002EDFA3 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = FE07B8C02F14FC90002EDFA3 /* GoogleService-Info.plist */; };
-		FE07B8C42F14FD41002EDFA3 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FE07B8C32F14FD41002EDFA3 /* FirebaseAuth */; };
-		FE07B8C62F14FD41002EDFA3 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FE07B8C52F14FD41002EDFA3 /* FirebaseFirestore */; };
+		FE8A6D732F1642090088DB42 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FE8A6D722F1642090088DB42 /* FirebaseAuth */; };
+		FE8A6D752F1642090088DB42 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FE8A6D742F1642090088DB42 /* FirebaseFirestore */; };
+		FE8A6D772F1642090088DB42 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = FE8A6D762F1642090088DB42 /* FirebaseStorage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,8 +31,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FE07B8C42F14FD41002EDFA3 /* FirebaseAuth in Frameworks */,
-				FE07B8C62F14FD41002EDFA3 /* FirebaseFirestore in Frameworks */,
+				FE8A6D732F1642090088DB42 /* FirebaseAuth in Frameworks */,
+				FE8A6D752F1642090088DB42 /* FirebaseFirestore in Frameworks */,
+				FE8A6D772F1642090088DB42 /* FirebaseStorage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -75,8 +77,9 @@
 			);
 			name = SmartReminder;
 			packageProductDependencies = (
-				FE07B8C32F14FD41002EDFA3 /* FirebaseAuth */,
-				FE07B8C52F14FD41002EDFA3 /* FirebaseFirestore */,
+				FE8A6D722F1642090088DB42 /* FirebaseAuth */,
+				FE8A6D742F1642090088DB42 /* FirebaseFirestore */,
+				FE8A6D762F1642090088DB42 /* FirebaseStorage */,
 			);
 			productName = SmartReminder;
 			productReference = FE07B8A72F14F246002EDFA3 /* SmartReminder.app */;
@@ -107,7 +110,7 @@
 			mainGroup = FE07B89E2F14F246002EDFA3;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				FE07B8C22F14FD41002EDFA3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				FE8A6D712F1642090088DB42 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = FE07B8A82F14F246002EDFA3 /* Products */;
@@ -272,6 +275,8 @@
 				DEVELOPMENT_TEAM = 3DB25BKP57;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "his app uses the microphone to record voice messages";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to your photo library to send images and videos";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -300,6 +305,8 @@
 				DEVELOPMENT_TEAM = 3DB25BKP57;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "his app uses the microphone to record voice messages";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "This app needs access to your photo library to send images and videos";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -342,7 +349,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		FE07B8C22F14FD41002EDFA3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+		FE8A6D712F1642090088DB42 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
 			requirement = {
@@ -353,15 +360,20 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		FE07B8C32F14FD41002EDFA3 /* FirebaseAuth */ = {
+		FE8A6D722F1642090088DB42 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = FE07B8C22F14FD41002EDFA3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			package = FE8A6D712F1642090088DB42 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAuth;
 		};
-		FE07B8C52F14FD41002EDFA3 /* FirebaseFirestore */ = {
+		FE8A6D742F1642090088DB42 /* FirebaseFirestore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = FE07B8C22F14FD41002EDFA3 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			package = FE8A6D712F1642090088DB42 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		FE8A6D762F1642090088DB42 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FE8A6D712F1642090088DB42 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

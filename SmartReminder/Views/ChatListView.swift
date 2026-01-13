@@ -6,13 +6,14 @@ struct ChatListView: View {
 
     @EnvironmentObject var authVM: AuthViewModel
     @State private var users: [UserModel] = []
+
     private let db = Firestore.firestore()
 
     var body: some View {
         NavigationStack {
             List {
                 if users.isEmpty {
-                    Text("No other users yet")
+                    Text("No users found")
                         .foregroundColor(.gray)
                 }
 
@@ -20,14 +21,15 @@ struct ChatListView: View {
                     NavigationLink {
                         ChatView(
                             vm: ChatViewModel(
-                                chatId: makeChatId(user.id),
-                                otherUserName: user.name
-                            )
+                                chatId: makeChatId(user.id)
+                            ),
+                            otherUserName: user.name   // ✅ NOW MATCHES ChatView
                         )
                     } label: {
-                        VStack(alignment: .leading) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(user.name)
                                 .font(.headline)
+
                             Text(user.email)
                                 .font(.caption)
                                 .foregroundColor(.gray)
@@ -41,29 +43,37 @@ struct ChatListView: View {
                     authVM.logout()
                 }
             }
-            .onAppear(perform: listenUsers)
+            .onAppear(perform: fetchUsers)
         }
     }
 
-    private func listenUsers() {
+    // MARK: - Fetch Users
+    private func fetchUsers() {
         guard let currentUID = Auth.auth().currentUser?.uid else { return }
 
-        db.collection("users").addSnapshotListener { snapshot, _ in
-            self.users = snapshot?.documents.compactMap { doc in
-                let d = doc.data()
-                let uid = d["uid"] as? String ?? ""
+        db.collection("users")
+            .addSnapshotListener { snapshot, error in
+                if let error = error {
+                    print("❌ Fetch users error:", error.localizedDescription)
+                    return
+                }
 
-                if uid == currentUID { return nil }
+                self.users = snapshot?.documents.compactMap { doc in
+                    let data = doc.data()
+                    let uid = doc.documentID
 
-                return UserModel(
-                    id: uid,
-                    name: d["name"] as? String ?? "",
-                    email: d["email"] as? String ?? ""
-                )
-            } ?? []
-        }
+                    if uid == currentUID { return nil }
+
+                    return UserModel(
+                        id: uid,
+                        name: data["name"] as? String ?? "",
+                        email: data["email"] as? String ?? ""
+                    )
+                } ?? []
+            }
     }
 
+    // MARK: - Chat ID
     private func makeChatId(_ otherUID: String) -> String {
         let currentUID = Auth.auth().currentUser!.uid
         return [currentUID, otherUID].sorted().joined(separator: "_")
