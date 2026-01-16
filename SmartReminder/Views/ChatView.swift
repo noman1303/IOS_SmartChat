@@ -26,7 +26,6 @@ struct ChatView: View {
     var body: some View {
         ZStack {
             VStack {
-
                 // Messages list
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -42,7 +41,7 @@ struct ChatView: View {
                                 HStack {
                                     Text("typing…")
                                         .font(.caption)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.black)
                                         .padding(10)
                                         .background(Color.gray.opacity(0.2))
                                         .cornerRadius(12)
@@ -73,9 +72,34 @@ struct ChatView: View {
                 editPopup(for: msg)
             }
         }
-        .navigationTitle(otherUserName)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 2) {
+                    Text(otherUserName)
+                        .font(.headline)
 
+                    if let user = vm.otherUser {
+                        if user.isOnline {
+                            Text("Online")
+                                .font(.caption)
+                                .foregroundColor(.green)
+                        } else if let lastSeen = user.lastSeen {
+                            Text("Last seen \(lastSeen.formatted(.relative(presentation: .named)))")
+                                .font(.caption2)
+                                .foregroundColor(.gray)
+                        }
+                    }
+                }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                NavigationLink {
+                    ScheduleMessageView()
+                } label: {
+                    Image(systemName: "clock.badge.plus")
+                }
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
         // Long-press action menu
         .confirmationDialog(
             "Message options",
@@ -148,7 +172,7 @@ struct ChatView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Replying to")
                     .font(.caption)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.black)
 
                 Text(msg.text ?? msg.type.capitalized)
                     .font(.subheadline)
@@ -161,7 +185,7 @@ struct ChatView: View {
                 vm.replyingTo = nil
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(.gray)
+                    .foregroundColor(.black)
             }
         }
         .padding(8)
@@ -272,20 +296,18 @@ struct ChatView: View {
     private func handleMedia(_ item: PhotosPickerItem?) {
         guard let item else { return }
 
+        let isVideo = item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) })
+        let mediaType = isVideo ? "video" : "image"
+
         item.loadTransferable(type: Data.self) { result in
             DispatchQueue.main.async {
                 if case .success(let data?) = result {
-
-                    let type = item.supportedContentTypes.contains(.movie)
-                        ? "video"
-                        : "image"
-
                     MediaUploadManager.shared.upload(
                         data: data,
-                        folder: type == "video" ? "videos" : "media"
+                        folder: mediaType
                     ) { url in
                         if let url {
-                            vm.sendMedia(type: type, url: url)
+                            vm.sendMedia(type: mediaType, url: url)
                         }
                     }
                 }
@@ -341,7 +363,7 @@ struct MessageBubbleView: View {
                         Text(reply.type == "text" ? (reply.text ?? "") : reply.type.capitalized)
                             .font(.caption)
                             .lineLimit(1)
-                            .foregroundColor(.gray)
+                            .foregroundColor(.black)
                     }
                     .padding(6)
                     .background(Color.gray.opacity(0.2))
@@ -354,12 +376,12 @@ struct MessageBubbleView: View {
             if msg.isEdited {
                 Text("edited")
                     .font(.caption2)
-                    .foregroundColor(.gray)
+                    .foregroundColor(.white)
             }
 
             Text(msg.timestamp.formatted(date: .omitted, time: .shortened))
                 .font(.caption2)
-                .foregroundColor(.gray)
+                .foregroundColor(.black)
         }
         .padding(10)
         .background(isMe ? Color.blue : Color.gray.opacity(0.2))
@@ -407,12 +429,12 @@ struct MessageBubbleView: View {
                     }
                 }
             }
-
         case "video":
-            if let url = msg.mediaURL,
-               let videoURL = URL(string: url) {
+            if let urlString = msg.mediaURL,
+               let videoURL = URL(string: urlString) {
+
                 VideoPlayer(player: AVPlayer(url: videoURL))
-                    .frame(height: 200)
+                    .frame(width: 220, height: 160)
                     .cornerRadius(12)
             }
 

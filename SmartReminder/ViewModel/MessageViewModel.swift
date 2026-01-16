@@ -15,8 +15,8 @@ class MessageViewModel: ObservableObject {
     func scheduleReminder() {
         guard !message.isEmpty else { return }
 
-        NotificationManager.shared.schedule(
-            message: message,
+        NotificationManager.shared.scheduleMessage(
+            text: message,
             date: date
         )
 

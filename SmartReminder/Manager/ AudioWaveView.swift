@@ -6,9 +6,6 @@
 //
 
 import SwiftUI
-
-import SwiftUI
-
 struct AudioMessageView: View {
 
     let audioURL: String
@@ -39,10 +36,9 @@ struct AudioMessageView: View {
             // ⏱ Duration
             Text(timeText)
                 .font(.caption)
-                .foregroundColor(.gray)
+                .foregroundColor(.black)
         }
     }
-
     private var timeText: String {
         guard isCurrent else { return "0:00" }
         let cur = Int(player.progress)
@@ -54,8 +50,6 @@ struct AudioMessageView: View {
         String(format: "%d:%02d", s / 60, s % 60)
     }
 }
-import SwiftUI
-
 struct AudioWaveView: View {
 
     let progress: Double
@@ -67,7 +61,7 @@ struct AudioWaveView: View {
         HStack(spacing: 3) {
             ForEach(0..<bars, id: \.self) { index in
                 Capsule()
-                    .fill(isActive(index) ? Color.blue : Color.gray.opacity(0.3))
+                    .fill(isActive(index) ? Color.white : Color.black.opacity(0.3))
                     .frame(width: 3, height: barHeight(index))
             }
         }

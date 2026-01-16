@@ -67,7 +67,14 @@ final class ChatViewModel: ObservableObject {
                 }
             }
     }
-    
+    func listenOtherUser(userId: String) {
+        db.collection("users")
+            .document(userId)
+            .addSnapshotListener { snapshot, _ in
+                guard let data = snapshot?.data() else { return }
+                self.otherUser = UserModel(id: userId, data: data)
+            }
+    }
     // MARK: - Send Text
     func sendText(_ text: String) {
         guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }

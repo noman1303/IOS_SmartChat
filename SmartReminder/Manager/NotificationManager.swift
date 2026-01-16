@@ -6,22 +6,61 @@
 //
 
 import UserNotifications
-
 import SwiftUI
-import MessageUI
-import UserNotifications
-import UserNotifications
+import Foundation
 
-class NotificationManager {
+
+final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+
+    static let shared = NotificationDelegate()
+
+    private override init() {}
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+
+        if let message = response.notification.request.content.userInfo["message"] as? String,
+           let trigger = response.notification.request.trigger as? UNCalendarNotificationTrigger {
+
+            DispatchQueue.main.async {
+                ReminderStore.shared.addReminder(
+                    text: message,
+                    scheduledDate: trigger.nextTriggerDate() ?? Date()
+                )
+            }
+        }
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+}
+final class NotificationManager {
 
     static let shared = NotificationManager()
+    private init() {}
 
-    func schedule(message: String, date: Date) {
+    func requestPermission() {
+        UNUserNotificationCenter.current()
+            .requestAuthorization(options: [.alert, .sound]) { granted, error in
+                if let error = error {
+                    print("Notification permission error:", error)
+                }
+            }
+    }
+
+    func scheduleMessage(text: String, date: Date) {
 
         let content = UNMutableNotificationContent()
-        content.title = "⏰ Reminder"
-        content.body = message
+        content.title = "Scheduled Message"
+        content.body = text
         content.sound = .default
+        content.userInfo = ["message": text]
 
         let components = Calendar.current.dateComponents(
             [.year, .month, .day, .hour, .minute],
@@ -42,31 +81,32 @@ class NotificationManager {
         UNUserNotificationCenter.current().add(request)
     }
 }
-struct SMSComposeView: UIViewControllerRepresentable {
 
-    let phone: String
-    let message: String
 
-    func makeUIViewController(context: Context) -> MFMessageComposeViewController {
-        let vc = MFMessageComposeViewController()
-        vc.recipients = [phone]
-        vc.body = message
-        vc.messageComposeDelegate = context.coordinator
-        return vc
-    }
 
-    func updateUIViewController(_ uiViewController: MFMessageComposeViewController, context: Context) {}
+struct ReminderMessage: Identifiable {
+    let id = UUID()
+    let text: String
+    let scheduledDate: Date
+    let createdAt: Date
+}
 
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
-    }
 
-    class Coordinator: NSObject, MFMessageComposeViewControllerDelegate {
-        func messageComposeViewController(
-            _ controller: MFMessageComposeViewController,
-            didFinishWith result: MessageComposeResult
-        ) {
-            controller.dismiss(animated: true)
-        }
+final class ReminderStore: ObservableObject {
+
+    static let shared = ReminderStore()
+
+    @Published var reminders: [ReminderMessage] = []
+
+    private init() {}
+
+    func addReminder(text: String, scheduledDate: Date) {
+        reminders.append(
+            ReminderMessage(
+                text: text,
+                scheduledDate: scheduledDate,
+                createdAt: Date()
+            )
+        )
     }
 }

@@ -23,7 +23,7 @@ struct ChatListView: View {
                         ChatView(
                             vm: ChatViewModel(
                                 chatId: makeChatId(user.id),
-                                otherUserId: user.id        // ✅ FIX 1
+                                otherUserId: user.id
                             ),
                             otherUserName: user.name
                         )

@@ -69,13 +69,14 @@ final class AudioRecorderManager {
 }
 import Foundation
 import AVFoundation
+import FirebaseStorage
 import Combine
 
 final class AudioPlayerManager: ObservableObject {
 
     static let shared = AudioPlayerManager()
 
-    @Published private(set) var playingURL: String? = nil
+    @Published private(set) var playingURL: String?
     @Published private(set) var isPlaying = false
     @Published private(set) var progress: Double = 0
     @Published private(set) var duration: Double = 0
@@ -85,7 +86,7 @@ final class AudioPlayerManager: ObservableObject {
 
     private init() {}
 
-    // MARK: - Toggle play for specific audio
+    // MARK: - Toggle
     func toggle(urlString: String) {
         if playingURL == urlString && isPlaying {
             pause()
@@ -94,45 +95,54 @@ final class AudioPlayerManager: ObservableObject {
         }
     }
 
-    // MARK: - Play
     private func play(urlString: String) {
-        stop() // ⛔ stop any previous audio
+        stop()
 
-        guard let url = URL(string: urlString) else { return }
+        playingURL = urlString   // ⭐ KEY FIX ⭐
 
-        URLSession.shared.dataTask(with: url) { data, _, error in
-            guard let data = data else { return }
+        let ref = Storage.storage().reference(forURL: urlString)
+        let localURL = cachedFileURL(for: urlString)
 
-            DispatchQueue.main.async {
-                do {
-                    self.player = try AVAudioPlayer(data: data)
-                    self.duration = self.player?.duration ?? 0
-                    self.playingURL = urlString
-                    self.player?.play()
-                    self.isPlaying = true
-                    self.startTimer()
-                } catch {
-                    print("❌ Audio error:", error.localizedDescription)
-                }
+        if FileManager.default.fileExists(atPath: localURL.path) {
+            playLocal(url: localURL)
+            return
+        }
+
+        ref.write(toFile: localURL) { _, error in
+            if let error = error {
+                print("❌ Firebase audio download error:", error.localizedDescription)
+                return
             }
-        }.resume()
+            self.playLocal(url: localURL)
+        }
     }
+    private func playLocal(url: URL) {
+        do {
+            player = try AVAudioPlayer(contentsOf: url)
+            duration = player?.duration ?? 0
+            player?.play()
+            isPlaying = true
+            startTimer()
+        } catch {
+            print("❌ Audio play error:", error.localizedDescription)
+        }
+    }
+ 
 
-    // MARK: - Pause
+    // MARK: - Pause / Stop
     private func pause() {
         player?.pause()
         isPlaying = false
         stopTimer()
     }
 
-    // MARK: - Stop
     private func stop() {
         player?.stop()
         player = nil
         playingURL = nil
-        isPlaying = false
         progress = 0
         duration = 0
+        isPlaying = false
         stopTimer()
     }
 
@@ -142,7 +152,6 @@ final class AudioPlayerManager: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
             guard let player = self.player else { return }
             self.progress = player.currentTime
-
             if !player.isPlaying {
                 self.stop()
             }
@@ -152,5 +161,12 @@ final class AudioPlayerManager: ObservableObject {
     private func stopTimer() {
         timer?.invalidate()
         timer = nil
+    }
+
+    // MARK: - Cache Helper
+    private func cachedFileURL(for remoteURL: String) -> URL {
+        let fileName = remoteURL.components(separatedBy: "/").last ?? UUID().uuidString
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        return docs.appendingPathComponent(fileName)
     }
 }

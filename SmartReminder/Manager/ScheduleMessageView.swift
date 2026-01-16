@@ -7,31 +7,39 @@
 
 import SwiftUI
 
+import SwiftUI
+
 struct ScheduleMessageView: View {
 
-    @Environment(\.dismiss) var dismiss
-    @State private var date = Date()
-    let onSchedule: (Date) -> Void
+    @StateObject private var viewModel = MessageViewModel()
 
     var body: some View {
         VStack(spacing: 20) {
 
-            Text("Schedule Message")
+            Text("Schedule Reminder")
                 .font(.title2)
                 .bold()
 
+            TextField("Enter message", text: $viewModel.message)
+                .textFieldStyle(.roundedBorder)
+
             DatePicker(
-                "Send At",
-                selection: $date,
-                in: Date()...,
+                "Select Time",
+                selection: $viewModel.date,
                 displayedComponents: [.date, .hourAndMinute]
             )
+            .datePickerStyle(.compact)
 
-            Button("Schedule") {
-                onSchedule(date)
-                dismiss()
+            Button {
+                viewModel.scheduleReminder()
+            } label: {
+                Text("Schedule Reminder")
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.blue)
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
             }
-            .buttonStyle(.borderedProminent)
 
             Spacer()
         }
