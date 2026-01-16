@@ -12,6 +12,7 @@ struct ChatListView: View {
     var body: some View {
         NavigationStack {
             List {
+
                 if users.isEmpty {
                     Text("No users found")
                         .foregroundColor(.gray)
@@ -21,18 +22,25 @@ struct ChatListView: View {
                     NavigationLink {
                         ChatView(
                             vm: ChatViewModel(
-                                chatId: makeChatId(user.id)
+                                chatId: makeChatId(user.id),
+                                otherUserId: user.id        // ✅ FIX 1
                             ),
-                            otherUserName: user.name   // ✅ NOW MATCHES ChatView
+                            otherUserName: user.name
                         )
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(user.name)
                                 .font(.headline)
 
-                            Text(user.email)
-                                .font(.caption)
-                                .foregroundColor(.gray)
+                            if user.isOnline {
+                                Text("Online")
+                                    .font(.caption)
+                                    .foregroundColor(.green)
+                            } else if let lastSeen = user.lastSeen {
+                                Text("Last seen \(lastSeen.formatted(.relative(presentation: .named)))")
+                                    .font(.caption2)
+                                    .foregroundColor(.gray)
+                            }
                         }
                     }
                 }
@@ -43,7 +51,9 @@ struct ChatListView: View {
                     authVM.logout()
                 }
             }
-            .onAppear(perform: fetchUsers)
+            .onAppear {
+                fetchUsers()
+            }
         }
     }
 
@@ -59,23 +69,23 @@ struct ChatListView: View {
                 }
 
                 self.users = snapshot?.documents.compactMap { doc in
-                    let data = doc.data()
                     let uid = doc.documentID
 
+                    // Skip self
                     if uid == currentUID { return nil }
 
                     return UserModel(
                         id: uid,
-                        name: data["name"] as? String ?? "",
-                        email: data["email"] as? String ?? ""
+                        data: doc.data()    // ✅ FIX 2
                     )
                 } ?? []
             }
     }
-
     // MARK: - Chat ID
     private func makeChatId(_ otherUID: String) -> String {
         let currentUID = Auth.auth().currentUser!.uid
-        return [currentUID, otherUID].sorted().joined(separator: "_")
+        return [currentUID, otherUID]
+            .sorted()
+            .joined(separator: "_")
     }
 }

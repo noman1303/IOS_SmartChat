@@ -23,10 +23,13 @@ struct SmartReminderApp: App {
                 .environmentObject(authVM)   // ✅ REQUIRED
         }
         .onChange(of: scenePhase) { phase in
-            if phase == .active {
-                PresenceManager.shared.setOnline(true)
-            } else {
-                PresenceManager.shared.setOnline(false)
+            switch phase {
+            case .active:
+                authVM.updatePresence(isOnline: true)
+            case .background, .inactive:
+                authVM.updatePresence(isOnline: false)
+            default:
+                break
             }
         }
     }

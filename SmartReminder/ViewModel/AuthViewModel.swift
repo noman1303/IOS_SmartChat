@@ -22,7 +22,22 @@ final class AuthViewModel: ObservableObject {
             }
         }
     }
+    func updatePresence(isOnline: Bool) {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
 
+        var data: [String: Any] = [
+            "isOnline": isOnline
+        ]
+
+        if !isOnline {
+            data["lastSeen"] = Timestamp()
+        }
+
+        Firestore.firestore()
+            .collection("users")
+            .document(uid)
+            .setData(data, merge: true)
+    }
     // MARK: - Login
     func login(email: String, password: String) {
         Auth.auth().signIn(withEmail: email, password: password) { result, error in

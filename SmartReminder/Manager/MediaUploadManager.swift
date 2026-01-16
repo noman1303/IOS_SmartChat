@@ -1,15 +1,11 @@
-//
-//  MediaUploadManager.swift
-//  SmartReminder
-//
-//  Created by Noman belim on 13/01/26.
-//
+import Foundation          // ✅ REQUIRED
 import FirebaseStorage
-import UIKit
 
 final class MediaUploadManager {
 
     static let shared = MediaUploadManager()
+    private init() {}
+
     private let storage = Storage.storage()
 
     func upload(
@@ -17,32 +13,31 @@ final class MediaUploadManager {
         folder: String,
         completion: @escaping (String?) -> Void
     ) {
-        print("⬆️ Starting upload. Size:", data.count)
 
         let fileName = UUID().uuidString
-        let ref = storage.reference()
-            .child(folder)
-            .child(fileName)
+        let ref = storage.reference().child("\(folder)/\(fileName)")
 
-        ref.putData(data, metadata: nil) { _, error in
+        let metadata = StorageMetadata()
+        metadata.contentType = contentType(for: folder)
+
+        ref.putData(data, metadata: metadata) { _, error in
             if let error = error {
                 print("❌ Upload error:", error.localizedDescription)
                 completion(nil)
                 return
             }
 
-            print("✅ Upload finished")
-
-            ref.downloadURL { url, error in
-                if let error = error {
-                    print("❌ URL error:", error.localizedDescription)
-                    completion(nil)
-                    return
-                }
-
-                print("✅ Download URL:", url?.absoluteString ?? "nil")
+            ref.downloadURL { url, _ in
                 completion(url?.absoluteString)
             }
+        }
+    }
+
+    private func contentType(for folder: String) -> String {
+        switch folder {
+        case "audio": return "audio/m4a"
+        case "videos": return "video/mp4"
+        default: return "image/jpeg"
         }
     }
 }
