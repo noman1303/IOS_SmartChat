@@ -257,10 +257,10 @@ Auto-scroll to latest message
 
 ## 🔮 Future Improvements
 
-- 🔔 Typing indicator
-- 🟢 Online / offline status
-- 🕒 Message timestamps
-- 🔥 Firebase integration
-- 📎 Image & media messages
-- 🎤 Voice messages
+-  Typing indicator
+-  Online / offline status
+-  Message timestamps
+-  Firebase integration
+-  Image & media messages
+-   Voice messages
  
